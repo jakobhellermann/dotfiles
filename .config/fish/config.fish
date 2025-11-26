@@ -1,0 +1,1 @@
+/nix/store/gq2s88fm0v3ni391p0rdvsh27647jn0y-home-manager-files/.config/fish/config.fish
