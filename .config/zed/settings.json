@@ -6,7 +6,7 @@
   "diff_view_style": "split",
   "theme": "VSCode Dark Modern",
   "ui_font_family": ".ZedSans", // default
-  "buffer_font_family": "Recursive Mono Linear Static",
+  // "buffer_font_family": "Recursive Mono Linear Static",
 
   // behaviour
   "autosave": "on_focus_change",
