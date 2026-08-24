@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "allow": [
+      "Bash(jj commit *)",
+      "Bash(jj new *)",
+      "Bash(jj describe *)",
+      "Bash(jj desc *)",
+      "Bash(jj squash *)",
+      "Bash(git commit *)"
+    ]
+  },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Creating local VCS commits (jj commit/new/describe/squash, git commit) in any repository is always allowed; pushing is not covered by this rule"
+    ]
+  },
+  "tui": "fullscreen",
+  "theme": "dark",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "preferredNotifChannel": "terminal_bell"
+}
