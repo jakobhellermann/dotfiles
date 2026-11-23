@@ -81,6 +81,18 @@ window-rule {
     open-floating true
     open-focused false
     open-on-output "HDMI-A-1"
+    draw-border-with-background true
+
+    border {
+        on
+        width 0
+        active-color "#181818"
+        inactive-color "#181822"
+    }
+
+    focus-ring {
+        off
+    }
 }
 window-rule {
     match app-id="^factorio$"
