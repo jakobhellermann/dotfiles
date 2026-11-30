@@ -20,12 +20,21 @@ function blockReason(cluster: string): string {
   );
 }
 
+const EMPTY_REPLACE_REASON =
+  `ripgrep: an empty -r/--replace value prints every match as an empty string, so the output ` +
+  `looks like matches without content. Drop -r for a plain search; to strip text, use sed.`;
+
 function scanRgArgs(tokens: Token[], toolIndex: number): string | undefined {
   for (let j = toolIndex + 1; j < tokens.length; j++) {
     const t = tokens[j];
     if (t.kind !== "word") return undefined;
     if (t.quote !== "") continue;
     if (t.text === "--") return undefined;
+    if (t.text === "--replace=") return EMPTY_REPLACE_REASON;
+    if (t.text === "-r" || t.text === "--replace") {
+      const value = tokens[j + 1];
+      if (value?.kind === "word" && value.text === "") return EMPTY_REPLACE_REASON;
+    }
     if (/^-[A-Za-z0-9]+$/.test(t.text) && /r[nH]/.test(t.text)) {
       return blockReason(t.text);
     }

@@ -1,4 +1,5 @@
 import type { PostRule, PostRuleCheck, ToolOutput } from "../engine.ts";
+import { stripHeredocs } from "../shell.ts";
 
 // Scripted writes to YAML files (python str.replace, sed, heredoc) can corrupt
 // quoting without any runtime error: the file parses for the shell pipeline,
@@ -12,6 +13,12 @@ const REDIRECT_TO_YAML = />>?\s*[^\s;&|<>]*\.ya?ml\b/;
 const TEE_YAML = /\btee\s+(?:-[a-zA-Z]+\s+)*[^\s|;&]*\.ya?ml\b/;
 const SED_IN_PLACE = /\bsed\s+-[a-zA-Z]*i|\bsed\s+--in-place/;
 const PYTHON = /\bpython3?\b/;
+// open(..., 'w'/'a'/'r+'), write_text, .write(, dump(: a python script that only reads YAML writes nothing.
+const PYTHON_WRITE =
+  /\bopen\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wa+][^'"]*['"]|\bwrite_text\(|\.write\(|\bdump\(/;
+// A verbatim copy of an existing file (`jj file show`, `git show`, `cat`) can't damage quoting.
+const VERBATIM_EXPORT =
+  /\b(?:jj\s+(?:-R\s+\S+\s+)?file\s+show|git\s+show|cat\s+[^\s<>;&|-])[^;&|\n<]*>>?\s*[^\s;&|<>]*\.ya?ml\b/g;
 const YAML_FILE = /\.ya?ml\b/;
 
 const NOTE =
@@ -28,10 +35,13 @@ export const yamlValidate: PostRule = {
     if (toolName !== "bash" || !command) return null;
     if (YQ_VALIDATE.test(command)) return null;
     const writesYaml =
-      REDIRECT_TO_YAML.test(command) ||
-      TEE_YAML.test(command) ||
+      // Heredoc bodies are data, but a python heredoc is checked below as the script it is.
+      REDIRECT_TO_YAML.test(stripHeredocs(command).replace(VERBATIM_EXPORT, "")) ||
+      TEE_YAML.test(stripHeredocs(command)) ||
       (SED_IN_PLACE.test(command) && YAML_FILE.test(command)) ||
-      (PYTHON.test(command) && YAML_FILE.test(command));
+      (PYTHON.test(command) &&
+        PYTHON_WRITE.test(command) &&
+        YAML_FILE.test(stripHeredocs(command, PYTHON)));
     if (!writesYaml) return null;
     return { annotate: NOTE };
   },

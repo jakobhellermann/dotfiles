@@ -251,6 +251,15 @@ test("permission phrases in read results are file content, not denials", () => {
   assert.equal(post("read", "- Sandbox-Blocker: Permission denied melden"), undefined);
 });
 
+test("quoted permission phrases in printed source code are not denials", () => {
+  assert.equal(post("bash", '\t\t\tPermissionDenied => "permission denied"'), undefined);
+  assert.equal(post("read", 'const NONO_MARKER = "[nono sandbox diagnostic]";'), undefined);
+});
+
+test("permission denied at line start is detected", () => {
+  assert.ok(post("bash", "Permission denied (publickey)."));
+});
+
 test("clean bash output is not annotated", () => {
   assert.equal(post("bash", "Tests run: 7, Failures: 0"), undefined);
   assert.equal(post("bash", "EACCESSIBLE is not a word"), undefined);
@@ -571,4 +580,109 @@ test("restart chain into nohup is blocked by the chain rule first", () => {
     r.fired.map((f) => f.ruleId),
     ["block.backgrounded-restart-chain"],
   );
+});
+
+test("git stash is blocked, also nested in a shell wrapper", () => {
+  for (const cmd of [
+    "git stash",
+    "git stash -q",
+    'nix develop -c sh -c "git stash -q; true"',
+    "git stash pop",
+  ]) {
+    const r = run(cmd);
+    assert.ok(r.block, cmd);
+    assert.deepEqual(
+      r.fired.map((f) => f.ruleId),
+      ["block.git-stash"],
+    );
+  }
+});
+
+test("read-only git stash subcommands are allowed", () => {
+  for (const cmd of ["git stash list", "git stash show -p stash@{0}"]) {
+    assert.ok(!run(cmd).block, cmd);
+  }
+});
+
+test("$? after a statement whose only pipe sits in a command substitution is not annotated", () => {
+  const cmd = 'cargo test > /tmp/run-$(pwd | md5sum | cut -c1-6).log 2>&1; echo "rc=$?"';
+  assert.equal(post("bash", "", cmd), undefined);
+});
+
+test("$? after a consumer pipe outside a substitution is still annotated", () => {
+  const cmd = 'cmd $(echo x) | head -3; echo "rc=$?"';
+  assert.equal(post("bash", "", cmd)?.ruleId, "warn.pipe-exit-code");
+});
+
+test("$? whose pipe-looking predecessor is heredoc data is not annotated", () => {
+  const cmd =
+    "cat >> f <<'EOF'\nx | head -3; echo \"rc=$?\"\nEOF\nnpm test > /tmp/t.log 2>&1; echo exit=$?";
+  assert.equal(post("bash", "", cmd), undefined);
+});
+
+test("$? after a consumer pipe following a heredoc is still annotated", () => {
+  const cmd = "cat > f <<EOF\ndata\nEOF\nnpm test | tail -3; echo exit=$?";
+  assert.equal(post("bash", "", cmd)?.ruleId, "warn.pipe-exit-code");
+});
+
+test("verbatim export of a committed yaml is not annotated", () => {
+  const cmd =
+    "cd /tmp/t && jj -R /repo file show -r main root:.github/workflows/release.yml > old.yml && ./run-old.sh";
+  assert.equal(post("bash", "", cmd), undefined);
+  assert.equal(post("bash", "", "git show HEAD:ci.yaml > ci.yaml"), undefined);
+});
+
+test("a sed redirect into yaml next to a verbatim export is still annotated", () => {
+  const cmd = "cat a.yml > b.yml && sed 's/x/y/' b.yml > c.yml";
+  assert.equal(post("bash", "", cmd)?.ruleId, "warn.yaml-validate");
+});
+
+test("yaml redirects that only appear inside a heredoc body are not annotated", () => {
+  const cmd =
+    "cat >> rules.test.ts <<'EOF'\nconst cmd = \"sed 's/x/y/' b.yml > c.yml\";\nEOF\nnpm test";
+  assert.equal(post("bash", "", cmd), undefined);
+});
+
+test("a python edit next to a heredoc that merely mentions a yaml file is not annotated", () => {
+  const cmd =
+    "python3 - <<'PYEOF'\nopen('a.ts','w').write(s)\nPYEOF\ncat >> t.ts <<'EOF'\nconst c = \"b.yml\";\nEOF";
+  assert.equal(post("bash", "", cmd), undefined);
+});
+
+test("rg with an empty replacement is blocked", () => {
+  assert.match(
+    run("rg -n \"channelTelcoServiceUrl\" -r '' . --glob '!target/**'").block ?? "",
+    /empty -r/,
+  );
+  assert.match(run("rg foo --replace= src").block ?? "", /empty -r/);
+});
+
+test("rg with a non-empty replacement passes", () => {
+  assert.equal(run("rg foo -r 'bar' src").block, undefined);
+});
+
+test("a kill chain backgrounded as a whole is blocked", () => {
+  const cmd =
+    "~/.local/share/scripts/killwait $(cat /tmp/x/rmw.pid) 8122 && /tmp/x/start-rmw & sleep 1; pgrep -f rmw.jar > /tmp/x/rmw.pid";
+  assert.match(run(cmd).block ?? "", /Backgrounded kill chain/);
+});
+
+test("kill in the foreground followed by a backgrounded start passes", () => {
+  assert.equal(
+    run("killwait 123 8122; /tmp/x/start-rmw & echo $! > /tmp/x/rmw.pid").block,
+    undefined,
+  );
+  assert.equal(run("kill 123 && echo done 2>&1").block, undefined);
+  assert.equal(run("kill 123 && ./start > log 2>&1").block, undefined);
+});
+
+test("python that only reads a yaml file is not annotated", () => {
+  const cmd =
+    "python3 - <<'EOF'\nimport yaml\nd=yaml.safe_load(open('environments/live/vars/main.yml'))\nprint(len(d))\nEOF";
+  assert.equal(post("bash", "", cmd), undefined);
+});
+
+test("python dumping into a yaml file is annotated", () => {
+  const cmd = "python3 - <<'EOF'\nimport yaml\nyaml.dump(d, open('a.yml', mode='w'))\nEOF";
+  assert.equal(post("bash", "", cmd)?.ruleId, "warn.yaml-validate");
 });

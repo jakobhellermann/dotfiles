@@ -3,6 +3,7 @@ import type { PostRule, PreRule } from "./engine.ts";
 import { bgWatcherLog } from "./rules/bg-watcher-log.ts";
 import { backgroundedRestartChain } from "./rules/backgrounded-restart-chain.ts";
 import { foregroundWatch } from "./rules/foreground-watch.ts";
+import { gitStash } from "./rules/git-stash.ts";
 import { nohupUnnecessary } from "./rules/nohup-unnecessary.ts";
 import { patternKill } from "./rules/pattern-kill.ts";
 import { pipeExitCode } from "./rules/pipe-exit-code.ts";
@@ -28,6 +29,7 @@ export const PRE_RULES: PreRule[] = [
   foregroundWatch,
   backgroundedRestartChain,
   nohupUnnecessary,
+  gitStash,
 ];
 
 export const POST_RULES: PostRule[] = [sandboxDenial, yamlValidate, pipeExitCode];

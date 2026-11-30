@@ -3,8 +3,10 @@ import type { PostRule, PostRuleCheck, ToolOutput } from "../engine.ts";
 // The nono marker only appears when the tool call itself fails; a denial inside
 // a pipeline that exits 0 shows up as a bare "permission denied".
 
-const NONO_MARKER = "[nono sandbox diagnostic]";
-const GENERIC_DENIAL = /permission denied|operation not permitted|\bEACCES\b|\bEPERM\b/i;
+// Anchored so quoted occurrences in source code (string literals, docs) don't match.
+const NONO_MARKER = /^\[nono sandbox diagnostic\]/m;
+const GENERIC_DENIAL =
+  /(?:^|:\s*)(?:permission denied|operation not permitted)|\bEACCES\b|\bEPERM\b/im;
 
 const MARKED_NOTE =
   "pi-lint: nono sandbox denial. Stop and present the blocked path plus grant options " +
@@ -21,7 +23,7 @@ export const sandboxDenial: PostRule = {
   description:
     "annotate tool results that contain a sandbox or permission denial, so it is reported to the user instead of worked around",
   check: ({ toolName, text }: ToolOutput): PostRuleCheck => {
-    if (text.includes(NONO_MARKER)) return { annotate: MARKED_NOTE };
+    if (NONO_MARKER.test(text)) return { annotate: MARKED_NOTE };
     // file-reading tools return file content, where these phrases are data, not errors
     if (toolName !== "bash") return null;
     if (GENERIC_DENIAL.test(text)) return { annotate: GENERIC_NOTE };
