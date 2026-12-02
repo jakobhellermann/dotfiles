@@ -3,6 +3,7 @@
 [[--scope]]
 --when.environments = ["CLAUDECODE", "PI_CODING_AGENT", "CODEX_SESSION_ID"]
 [--scope.ui]
+message-wrap-width = 80
 color = "never"
 paginate = "never"
 diff-formatter = ":git"
