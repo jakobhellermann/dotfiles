@@ -76,7 +76,7 @@ unconflict-bookmark-origin = [
   'jj bookmark move "$1" --to "$1@origin" --allow-backwards',
   '',
 ]
-mergiraf = ['util', 'exec', 'sh', '--', '-c', 'jj resolve --tool mergiraf']
+mergiraf = ['util', 'exec', 'sh', '--', '-c', 'jj resolve --tool mergiraf "$@"', '']
 
 makemut = [
   'util',

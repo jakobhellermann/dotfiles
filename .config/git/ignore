@@ -2,6 +2,7 @@
 /.personal
 /.scratch
 /.todo
+/analysis
 /playground
 /testfiles
 TODO.md
@@ -28,6 +29,9 @@ rustc-ice*
 mutants.out
 mutants.out.old
 pnpm-lock.yaml
+.clangd
+rust-project.json
+barista.lock
 
 # vcs
 /.jj
@@ -55,3 +59,4 @@ profile.json.gz
 # direnv
 /.direnv
 /.envrc
+/.env

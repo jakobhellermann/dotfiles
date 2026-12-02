@@ -4,6 +4,7 @@
 --when.environments = ["CLAUDECODE", "PI_CODING_AGENT", "CODEX_SESSION_ID"]
 [--scope.ui]
 color = "never"
+paginate = "never"
 diff-formatter = ":git"
 editor = ["sh", "-c", '''
 echo >&2
@@ -28,8 +29,6 @@ if(commit.root(),
     ),
     separate(" ",
       format_short_change_id_with_change_offset(commit),
-      format_short_signature_oneline(commit.author()),
-      format_timestamp(commit_timestamp(commit)),
       commit.bookmarks(),
       commit.tags(),
       commit.working_copies().map(|w| "workspace:" ++ w.name()),

@@ -14,7 +14,6 @@
       "ctrl-ö": "terminal_panel::ToggleFocus",
       "f1": "command_palette::Toggle",
       "ctrl-w": "pane::CloseActiveItem",
-      "ctrl-shift-b": "workspace::ToggleBottomDock",
       "ctrl-alt-b": "workspace::ToggleRightDock",
     },
   },
@@ -271,6 +270,12 @@
     "context": "VimControl && !menu",
     "unbind": {
       "ctrl-t": "pane::GoToOlderTag",
+    },
+  },
+  {
+    "context": "Workspace",
+    "unbind": {
+      "ctrl-shift-b": "outline_panel::ToggleFocus",
     },
   },
 ]

@@ -13,3 +13,5 @@ test -d /usr/lib/qt6/bin && fish_add_path -g /usr/lib/qt6/bin
 
 # Ensure nix packages have priority over system binaries
 fish_add_path --prepend --move ~/.nix-profile/bin
+# cargo-installed dev builds should shadow nix-installed releases
+fish_add_path --prepend --move ~/.cargo/bin

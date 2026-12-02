@@ -4,10 +4,9 @@ function clonemy -a repo --description 'clone my github repo'
         return 1
     end
 
-    # if the repo is a fork, clone its upstream and fork it locally
-    # .parent is null when the repo is not a fork; select(.) drops that case
-    # (jq's null + "/" + null would otherwise produce "/")
-    set --local parent (gh repo view "jakobhellermann/$repo" --json parent --jq '.parent | select(.) | .owner.login + "/" + .name' 2>/dev/null)
+    # if the repo is a fork, clone the root of its fork network and fork it locally
+    # .parent would be the direct parent, which for a fork of a fork is another fork
+    set --local parent (gh api "repos/jakobhellermann/$repo" --jq '.source.full_name // empty')
 
     if test -n "$parent"
         if test -d "$repo"
